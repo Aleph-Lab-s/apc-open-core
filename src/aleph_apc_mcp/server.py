@@ -15,7 +15,7 @@ from .middleware import ActionGuard
 
 PROTOCOL_VERSION = "2026-07-28"
 SERVER_NAME = "aleph-apc-mcp-guard"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.4.0"
 INSTRUCTIONS = "All protected tool calls require a valid, exact-action signed permit."
 TOOL_NAME = "apc_guarded_iam_attach_role_policy"
 
