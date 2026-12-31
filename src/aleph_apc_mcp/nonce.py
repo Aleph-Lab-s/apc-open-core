@@ -1,12 +1,16 @@
 """Thread-safe in-memory single-use nonce guard."""
 
 from __future__ import annotations
+
 import threading
 import time
+
 from .errors import ReplayDetected
+
 
 class InMemoryNonceGuard:
     """Consume each permit nonce at most once within this process."""
+
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._consumed: dict[str, int] = {}

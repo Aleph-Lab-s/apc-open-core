@@ -1,5 +1,7 @@
 """Cryptographic exact-action permits for local developer integrations."""
+
 from __future__ import annotations
+
 import base64
 import binascii
 import hashlib
@@ -7,9 +9,11 @@ import time
 import uuid
 from collections.abc import Mapping
 from typing import Any
+
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
 from .canonical import canonicalize
 from .errors import InvalidPermit
 
@@ -18,8 +22,10 @@ _REQUIRED_PAYLOAD_FIELDS = {
     "version", "action", "resource", "parameters", "nonce", "issued_at", "expires_at",
 }
 
+
 def _b64encode(value: bytes) -> str:
     return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+
 
 def _b64decode(value: str) -> bytes:
     if not isinstance(value, str) or not value:
@@ -30,10 +36,12 @@ def _b64decode(value: str) -> bytes:
     except (ValueError, TypeError, binascii.Error) as exc:
         raise InvalidPermit("malformed signature encoding") from exc
 
+
 def generate_keypair() -> tuple[Ed25519PrivateKey, Ed25519PublicKey]:
     """Generate an ephemeral Ed25519 key pair for local development and tests."""
     private_key = Ed25519PrivateKey.generate()
     return private_key, private_key.public_key()
+
 
 def public_key_bytes(public_key: Ed25519PublicKey) -> bytes:
     """Export a raw 32-byte Ed25519 public key."""
@@ -41,6 +49,7 @@ def public_key_bytes(public_key: Ed25519PublicKey) -> bytes:
         encoding=serialization.Encoding.Raw,
         format=serialization.PublicFormat.Raw,
     )
+
 
 def load_public_key(value: str | bytes) -> Ed25519PublicKey:
     """Load a raw public key encoded as base64url or bytes."""
@@ -57,9 +66,15 @@ def load_public_key(value: str | bytes) -> Ed25519PublicKey:
     except (ValueError, TypeError) as exc:
         raise InvalidPermit("invalid Ed25519 public key") from exc
 
+
 def build_payload(
-    *, action: str, resource: str, parameters: Mapping[str, Any],
-    ttl_seconds: int = 60, nonce: str | None = None, now: int | None = None,
+    *,
+    action: str,
+    resource: str,
+    parameters: Mapping[str, Any],
+    ttl_seconds: int = 60,
+    nonce: str | None = None,
+    now: int | None = None,
 ) -> dict[str, Any]:
     """Create a versioned permit payload binding an exact action and parameters."""
     if not action or not isinstance(action, str):
@@ -83,6 +98,7 @@ def build_payload(
     canonicalize(payload)
     return payload
 
+
 def sign_payload(
     private_key: Ed25519PrivateKey, payload: Mapping[str, Any]
 ) -> dict[str, Any]:
@@ -90,24 +106,43 @@ def sign_payload(
     canonical_payload = canonicalize(dict(payload))
     signature = private_key.sign(_DOMAIN + canonical_payload)
     payload_digest = hashlib.sha256(_DOMAIN + canonical_payload).hexdigest()
-    return {"payload": dict(payload), "signature": _b64encode(signature), "digest": payload_digest}
+    return {
+        "payload": dict(payload),
+        "signature": _b64encode(signature),
+        "digest": payload_digest,
+    }
+
 
 def issue_permit(
-    private_key: Ed25519PrivateKey, *, action: str, resource: str,
-    parameters: Mapping[str, Any], ttl_seconds: int = 60,
-    nonce: str | None = None, now: int | None = None,
+    private_key: Ed25519PrivateKey,
+    *,
+    action: str,
+    resource: str,
+    parameters: Mapping[str, Any],
+    ttl_seconds: int = 60,
+    nonce: str | None = None,
+    now: int | None = None,
 ) -> dict[str, Any]:
     """Build and sign an exact-action permit."""
     payload = build_payload(
-        action=action, resource=resource, parameters=parameters,
-        ttl_seconds=ttl_seconds, nonce=nonce, now=now,
+        action=action,
+        resource=resource,
+        parameters=parameters,
+        ttl_seconds=ttl_seconds,
+        nonce=nonce,
+        now=now,
     )
     return sign_payload(private_key, payload)
 
+
 def verify_permit(
-    public_key: Ed25519PublicKey, permit: Mapping[str, Any], *,
-    expected_action: str, expected_resource: str,
-    expected_parameters: Mapping[str, Any], now: int | None = None,
+    public_key: Ed25519PublicKey,
+    permit: Mapping[str, Any],
+    *,
+    expected_action: str,
+    expected_resource: str,
+    expected_parameters: Mapping[str, Any],
+    now: int | None = None,
 ) -> dict[str, Any]:
     """Verify signature, lifetime, and exact action/resource/parameter equality."""
     if not isinstance(permit, Mapping) or set(permit) != {"payload", "signature", "digest"}:

@@ -4,13 +4,17 @@ Accepts JSON-compatible values and rejects non-finite numbers, non-string keys,
 lone surrogates, and integers that cannot be represented exactly in binary64.
 Object names use UTF-16 code-unit ordering.
 """
+
 from __future__ import annotations
+
 import json
 import math
 from typing import Any
 
+
 class CanonicalizationError(ValueError):
     """Raised when a value cannot be represented as RFC 8785 canonical JSON."""
+
 
 def _utf16_sort_key(value: str) -> bytes:
     try:
@@ -18,12 +22,14 @@ def _utf16_sort_key(value: str) -> bytes:
     except UnicodeEncodeError as exc:
         raise CanonicalizationError("lone surrogate in object key") from exc
 
+
 def _quote(value: str) -> str:
     try:
         value.encode("utf-8", errors="strict")
     except UnicodeEncodeError as exc:
         raise CanonicalizationError("lone surrogate in string") from exc
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
 
 def _number(value: int | float) -> str:
     if isinstance(value, bool):
@@ -36,7 +42,8 @@ def _number(value: int | float) -> str:
         except OverflowError as exc:
             raise CanonicalizationError("integer is outside IEEE-754 binary64 range") from exc
         if not math.isfinite(as_float) or int(as_float) != value:
-            raise CanonicalizationError("integer cannot be represented exactly as IEEE-754 binary64")
+            message = "integer cannot be represented exactly as IEEE-754 binary64"
+            raise CanonicalizationError(message)
         return _number(as_float)
     if not math.isfinite(value):
         raise CanonicalizationError("NaN and Infinity are not valid JCS numbers")
@@ -68,6 +75,7 @@ def _number(value: int | float) -> str:
     exp_sign = "+" if exponent >= 0 else "-"
     return f"{sign}{normalized}e{exp_sign}{abs(exponent)}"
 
+
 def _serialize(value: Any, depth: int = 0) -> str:
     if depth > 128:
         raise CanonicalizationError("maximum JSON nesting depth exceeded")
@@ -92,16 +100,20 @@ def _serialize(value: Any, depth: int = 0) -> str:
         ) + "}"
     raise CanonicalizationError(f"unsupported JSON type: {type(value).__name__}")
 
+
 def canonicalize(value: Any) -> bytes:
     """Return canonical UTF-8 bytes for a JSON-compatible value."""
     return _serialize(value).encode("utf-8")
+
 
 def canonical_text(value: Any) -> str:
     """Return canonical JSON text."""
     return canonicalize(value).decode("utf-8")
 
+
 def strict_json_loads(raw: str | bytes) -> Any:
     """Parse JSON while rejecting duplicate keys and non-finite constants."""
+
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {}
         for key, value in items:
@@ -109,8 +121,10 @@ def strict_json_loads(raw: str | bytes) -> Any:
                 raise CanonicalizationError(f"duplicate JSON key: {key}")
             result[key] = value
         return result
+
     def invalid_constant(value: str) -> None:
         raise CanonicalizationError(f"invalid JSON constant: {value}")
+
     try:
         parsed = json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid_constant)
         canonicalize(parsed)

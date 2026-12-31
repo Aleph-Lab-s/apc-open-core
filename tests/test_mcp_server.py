@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 
 from aleph_apc_mcp import generate_keypair, issue_permit, public_key_bytes
-from aleph_apc_mcp.server import MCPGuardServer, PROTOCOL_VERSION, TOOL_NAME
+from aleph_apc_mcp.server import PROTOCOL_VERSION, TOOL_NAME, MCPGuardServer
 
 
 def test_mcp_tools_call_allows_valid_binding_and_denies_mutated_binding() -> None:
