@@ -71,7 +71,7 @@ The effect handler is called only after Ed25519 signature verification, permit l
 
 The controls are relevant to OWASP Agentic Application risks ASI01 (Agent Goal Hijack), ASI02 (Tool Misuse and Exploitation), and ASI03 (Identity and Privilege Abuse), and OWASP MCP risks MCP02 (Privilege Escalation via Scope Creep) and MCP06 (Prompt Injection via Contextual Payloads). This is a threat-mapping aid, not an OWASP endorsement or compliance claim.
 
-References: [OWASP Top 10 for Agentic Applications](https://genai.owawp.org/top-10-for-agentic-applications-2026/) · [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/)
+References: [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/top-10-for-agentic-applications-2026/) · [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/)
 
 ## License
 
