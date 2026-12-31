@@ -1,19 +1,29 @@
 [build-system]
-requires = ["setuptools>=75", "wheel"]
+requires = ["setuptools>=68", "wheel>=0.41"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "apc-action-security"
-version = "0.1.0a1"
-description = "Open-source action-security continuity and finality evaluation runtime"
+name = "aleph-apc-mcp"
+version = "0.1.0"
+description = "Local exact-action authorization guard for MCP tools and AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-authors = [{name = "Aleph Labs"}]
-keywords = ["agent-security", "action-security", "mcp", "authorization", "policy-enforcement", "audit-evidence"]
+authors = [{ name = "Aleph Labs" }]
+keywords = [
+  "mcp",
+  "mcp-server",
+  "model-context-protocol",
+  "ai-agent-security",
+  "prompt-injection",
+  "owasp-agentic",
+  "aws-iam",
+  "rfc-8785",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
+  "Environment :: Console",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
@@ -21,41 +31,33 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Topic :: Security",
-  "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-dependencies = [
-  "pydantic>=2.13,<3",
-  "cryptography>=42,<48",
-]
+dependencies = ["cryptography>=41"]
 
 [project.optional-dependencies]
-mcp = ["mcp>=2,<3"]
-postgres = ["psycopg[binary]>=3.2,<4"]
-test = ["pytest>=8,<10", "PyYAML>=6,<7"]
-dev = [
-  "pytest>=8,<10",
-  "build>=1.2,<2",
-  "twine>=6,<7",
-  "ruff>=0.14,<1",
-  "pip-audit>=2.9,<3",
-]
+dev = ["pytest>=8", "ruff>=0.8", "bandit>=1.7", "build>=1.2", "twine>=5"]
 
 [project.scripts]
-apc = "apc_product.cli:main"
-apc-mcp = "apc_mcp.server:main"
+aleph-apc-mcp = "aleph_apc_mcp.server:main"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
-include-package-data = true
+[project.urls]
+Homepage = "https://github.com/Aleph-Lab-s/apc-open-core"
+Repository = "https://github.com/Aleph-Lab-s/apc-open-core"
+Issues = "https://github.com/Aleph-Lab-s/apc-open-core/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["apc", "apc.*", "apc_y", "apc_y.*", "apc_product", "apc_product.*", "apc_mcp", "apc_mcp.*"]
+
+[tool.setuptools.package-data]
+aleph_apc_mcp = ["py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
 addopts = "-ra"
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -1,23 +1,31 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.Aleph-Lab-s/apc-security-reference-server",
-  "title": "APC Security Reference Server",
-  "description": "Reference MCP server for synthetic APC action-security evaluation and local SQLite sandbox testing. It does not intercept other MCP servers or perform live external provider actions.",
+  "name": "io.github.Aleph-Lab-s/apc-mcp-guard",
+  "title": "Aleph APC MCP Guard",
+  "description": "Local MCP guard verifying Ed25519 permits bound to exact actions, resources, and parameters.",
   "repository": {
     "url": "https://github.com/Aleph-Lab-s/apc-open-core",
     "source": "github"
   },
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "apc-action-security",
-      "version": "0.1.0a1",
+      "identifier": "aleph-apc-mcp",
+      "version": "0.1.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "APC_TRUSTED_PUBLIC_KEY",
+          "description": "Base64url-encoded raw Ed25519 public key of the action-permit authority.",
+          "isRequired": true,
+          "isSecret": false
+        }
+      ]
     }
   ]
 }

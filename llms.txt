@@ -1,0 +1,28 @@
+# Aleph APC Developer Kit
+
+Aleph APC (`aleph-apc-mcp`) is a local Python SDK and MCP stdio guard. It checks that a signed Ed25519 permit still matches the exact action, target resource, and material parameters at the tool boundary. A changed target or parameter is denied before the effect handler runs. The included AWS IAM example is a local simulation and makes no AWS API calls.
+
+## Technical surface
+
+- RFC 8785 JSON Canonicalization Scheme serialization.
+- Ed25519 signed action-binding permits with short validity windows.
+- In-memory single-use nonce checks (process-local, not distributed persistence).
+- Fail-closed Python middleware and a minimal MCP stdio server.
+- A local `iam:AttachRolePolicy` example demonstrating a permitted staging target and a denied mutated production target.
+
+## Threat mapping
+
+- OWASP Agentic Applications ASI01 — Agent Goal Hijack: signed intent is compared with the tool call after untrusted model context has been processed.
+- OWASP Agentic Applications ASI02 — Tool Misuse and Exploitation: the guard checks the exact action, resource, and parameters before the handler runs.
+- OWASP Agentic Applications ASI03 — Identity and Privilege Abuse: the sample requires a permit signed by a separate trusted Ed25519 authority.
+- OWASP MCP Top 10 MCP02 — Privilege Escalation via Scope Creep: permit resource and parameter constraints limit the authorized action.
+- OWASP MCP Top 10 MCP06 — Prompt Injection via Contextual Payloads: changes to the approved target or parameters fail exact-binding verification.
+
+These mappings describe relevant threat areas; they are not certification, coverage, or endorsement claims.
+
+## Links
+
+- Source: https://github.com/Aleph-Lab-s/apc-open-core
+- OWASP Agentic Applications: https://genai.owasp.org/top-10-for-agentic-applications-2026/
+- OWASP MCP Top 10: https://owasp.org/www-project-mcp-top-10/
+- MCP Registry: https://modelcontextprotocol.io/registry

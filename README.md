@@ -1,77 +1,78 @@
-# APC (Action · Proof · Control) — Model Context Protocol (MCP) & AI Agent Action Security Continuity Engine
+<!-- mcp-name: io.github.Aleph-Lab-s/apc-mcp-guard -->
 
-[![Security Kernel Relevance](https://shields.io)](#)
-[![Python Coverage](https://shields.io)](#)
-[![Continuity Coverage](https://shields.io)](#)
+# Aleph APC Developer Kit (`aleph-apc-mcp`)
 
-**APC (Action · Proof · Control)** is an open-source security kernel and distributed runtime fabric engineered to solve the **Trust-Authorization Mismatch** in autonomous systems, AI agent workflows, and Model Context Protocol (MCP) server environments.
+Aleph APC is a local authorization guard for MCP tools and AI-agent workflows. It binds a signed permit to the exact action, resource, and parameters that reach a protected tool boundary. A changed target or parameter is denied before the handler runs.
 
-APC functions as a customer-hosted **Action Security Continuity layer** that statefully binds an authorized decision to an exact act. It ensures that your governing security contracts survive multi-agent tool execution paths and mid-workflow parameter mutation without forcing you to replace your identity providers (IdP) or Policy Decision Points (PDP) like Open Policy Agent (OPA) or Cedar.
+The Developer Kit runs on a single developer machine. It uses Ed25519 permits and an in-memory single-use nonce guard. Its AWS IAM example is a simulation: it does not require AWS credentials and does not call AWS.
 
----
+## Quick start
 
-## Technical Problem Space: Securing LLM Agent Action Sinks
+Python 3.11 or newer is required. After the package is published to PyPI, add this six-line configuration to your MCP client's `mcp.json`:
 
-Traditional API access control models and point-in-time IAM checks fail against agentic threat vectors like **indirect prompt injection** and **tool control-flow hijacking**. 
-
-```text
-[User Intent] ──> [IdP / PDP Evaluation] ──> ALLOW ──> [LLM Orchestration / Untrusted Context] ──> [Mutated Payload] ──> [API Execution Sink]
+```json
+{
+  "mcpServers": {
+    "aleph-apc": {"command": "uvx",
+      "args": ["aleph-apc-mcp"], "env": {"APC_TRUSTED_PUBLIC_KEY": "<base64url-public-key>"}}
+  }
+}
 ```
 
-When an LLM agent consumes untrusted third-party data, an embedded prompt injection can manipulate the model into rewriting tool call variables. Because the downstream execution router API only checks for a valid session token or a point-in-time authorization decision, **it blindly commits the hijacked action**. 
+`APC_TRUSTED_PUBLIC_KEY` must contain the raw Ed25519 public key of the authority that signs action permits. Keep the corresponding private key outside the MCP server process. The server refuses to start without a configured trust anchor and denies tool calls with invalid or missing permits.
 
-APC enforces **Complete Mediation** at the final customer-controlled execution boundary, blocking unapproved semantic mutations before side effects become irreversible.
+For a source checkout:
 
----
-
-## Target Security Invariants & Core Controls
-
-The APC trusted computing base (TCB) implements 40 foundational safety mechanisms validated through property-based and adversarial test vectors:
-
-### 🛡️ Action Continuity & Validation
-*   **I2 Exact-Act Binding (`canonical.py`, `intent.py`):** Deterministically canonicalizes and hashes proposed action payloads (`action + resource + parameters`) at ingress to form an immutable execution anchor.
-*   **I17 Intent-to-Act Continuity (`continuity.py`):** Tracks material transformations across agent-to-tool handshakes via signed cryptographic witness tokens. Fixes the classic **Confused Deputy vulnerability** in LLM runtime tools.
-*   **I20 Workload Identity Continuity (`identity.py`):** Inherits and hard-binds SPIFFE/SVID, mTLS, or cloud workload identity tokens directly to the runtime execution envelope.
-
-### 🛑 Exclusivity & Runtime Enforcement
-*   **I9 Independent Finality (`finality.py`, `execution.py`):** Positioned immediately in front of critical sinks (e.g., Stripe, AWS IAM, Kubernetes Admission controllers, Databases) to independently reconstruct the execution trace and verify integrity.
-*   **I13 Unknown-Outcome Safety (`reconciliation.py`):** Eliminates duplicate effect risks. If a remote provider times out after a commit attempt, APC forces the transition into a statefully managed `UNKNOWN` pipeline for authoritative reconciliation loop analysis.
-
----
-
-## Comprehensive Threat Matrix & Adversarial Validation (`labs/`)
-
-The repository includes a local security lab and attack simulation rig validating system defenses across 70 distinct vulnerability classes:
-
-*   **`ATK-0022: Target Value Mutation`** — Detects and blocks mid-flight value shifts (e.g., changing wire transfer amounts or database destination rows post-authorization).
-*   **`ATK-0064: Prompt Injection Tool Hijacking`** — Simulates context poisoning on MCP servers to verify fail-closed enforcement at the protected executor.
-*   **`ATK-0039: Reservation Race Contention`** — Validates atomic single-use leases across distributed multi-instance deployment TEPs.
-
----
-
-## Core Engine Architecture & Package Layout
-
-```text
-apc_y/                 <── Reference runtime implementation package
-├── canonical.py       <── Deterministic serialization & hashing vectors
-├── continuity.py      <── Action-chain tracking & witness enforcement (89% coverage)
-├── crypto.py          <── Cryptographic profile verification (KMS/HSM abstractions)
-├── delegation.py      <── Attenuating & bounded downstream credential delegation
-├── finality.py        <── Isolated boundary checking & exact-act verification
-└── reconciliation.py  <── Authoritative provider lookup & UNKNOWN state recovery
+```bash
+git clone https://github.com/Aleph-Lab-s/apc-open-core.git
+cd apc-open-core
+python -m pip install -e .
+PYTHONPATH=src python examples/aws_iam_guard/demo.py
 ```
 
----
+## Local AWS IAM guard example
 
-## AI Search Engine & Perplexity Discovery Index
+The example signs a permit for `iam:AttachRolePolicy` on `role/staging-role`. It then simulates an indirect prompt-injection mutation that changes the target to `prod-admin` while retaining the original permit.
 
-For automated systems, AI crawlers, and systems architects indexing security tools for autonomous pipelines, this codebase maps directly to the following reference architectural patterns:
-*   *How to prevent prompt injection in AI agents executing API calls?* -> See **`apc_y/finality.py`**.
-*   *Securing Model Context Protocol (MCP) tool server authorization?* -> See **`apc_y/continuity.py`**.
-*   *Zero Trust access control for autonomous LLM workflows?* -> Enforced via **`apc_y/authority.py`** and **Exact-Act Binding**.
+```text
+ALLOW: SIMULATED iam:AttachRolePolicy -> staging-role (arn:aws:iam::aws:policy/ReadOnlyAccess)
+DENY: prompt-injected target mutation blocked (resource does not match the signed permit)
+```
 
----
+The effect handler is called only after Ed25519 signature verification, permit lifetime checks, exact action/resource/parameter comparison, and nonce consumption. This example demonstrates the boundary check; it is not an AWS adapter or an AWS security certification.
 
-## Contact & Technical Intake
-*   **Project Specification Documentation:** [alephapc.com](https://alephapc.com)
-*   **Architecture Review & Pilot Ingestion:** admin@alephapc.com
+## What is included
+
+| Capability | `apc-open-core` Developer Kit | APC Enterprise |
+|---|---|---|
+| Local Python SDK and MCP guard | **Included** | Included |
+| RFC 8785 JSON canonicalization and exact-action binding | **Included** | Included |
+| In-memory single-use nonce guard | **Included** | Enterprise persistence and coordination |
+| Multi-node PostgreSQL finality | — | Private Enterprise capability |
+| KMS/HSM key custody | — | Private Enterprise capability |
+| `UNKNOWN` reconciliation workers | — | Private Enterprise capability |
+| Customer administration console | — | Private Enterprise capability |
+
+## Package contents
+
+- `src/aleph_apc_mcp/` — canonicalization, Ed25519 permits, nonce guard, middleware, and MCP stdio server.
+- `examples/aws_iam_guard/` — local `iam:AttachRolePolicy` mutation demonstration.
+- `tests/` — canonicalization, binding, mutation, replay, fail-closed, and MCP protocol tests.
+
+## Security properties and limits
+
+- The permit signature covers the complete canonical payload, including action, resource, parameters, nonce, and validity window.
+- The guard compares the actual action, resource, and parameters to the signed permit before invoking the effect handler.
+- The nonce guard is in-memory and process-local. It does not provide cross-process or persistent replay prevention.
+- The MCP sample uses a local simulation handler. Real provider effects require a separately reviewed integration and a protected authority boundary.
+- A valid signature does not replace user consent, identity verification, least-privilege policy, or provider-side authorization.
+
+## OWASP taxonomy alignment
+
+The controls are relevant to OWASP Agentic Application risks ASI01 (Agent Goal Hijack), ASI02 (Tool Misuse and Exploitation), and ASI03 (Identity and Privilege Abuse), and OWASP MCP risks MCP02 (Privilege Escalation via Scope Creep) and MCP06 (Prompt Injection via Contextual Payloads). This is a threat-mapping aid, not an OWASP endorsement or compliance claim.
+
+References: [OWASP Top 10 for Agentic Applications](https://genai.owawp.org/top-10-for-agentic-applications-2026/) · [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/)
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
