@@ -13,7 +13,8 @@ Python 3.11+. After publishing, add this six-line configuration to your MCP clie
 ```json
 {
   "mcpServers": {
-    "aleph-apc": {"command": "uvx", "args": ["aleph-apc-mcp"], "env": {"APC_TRUSTED_PUBLIC_KEY": "<base64url-public-key>"}}
+    "aleph-apc": {"command": "uvx", "args": ["aleph-apc-mcp"],
+      "env": {"APC_TRUSTED_PUBLIC_KEY": "<base64url-public-key>"}}
   }
 }
 ```
