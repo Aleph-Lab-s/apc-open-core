@@ -7,6 +7,7 @@ import sys
 
 from .binding import load_public_key, verify_permit
 from .canonical import strict_json_loads
+from .errors import APCError
 
 
 def main() -> int:
@@ -26,7 +27,7 @@ def main() -> int:
         )
         print(f"ALLOW: verified {payload['action']} on {payload['resource']}")
         return 0
-    except (KeyError, ValueError, TypeError) as exc:
+    except (APCError, KeyError, ValueError, TypeError) as exc:
         print(f"DENY: {exc}", file=sys.stderr)
         return 1
 
