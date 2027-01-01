@@ -2,10 +2,17 @@
 
 Use this skill when adding an MCP tool or agent workflow that must preserve an approved action's exact operation, resource, and material parameters.
 
+## Published versions
+
+- PyPI distribution: `aleph-apc-mcp==0.4.2`
+- MCP Registry server metadata: `io.github.Aleph-Lab-s/apc-mcp-guard@0.4.3`
+
+These version numbers identify different artifacts. The Registry metadata version is 0.4.3, while its package entry resolves to the PyPI distribution at 0.4.2.
+
 ## Install
 
 ```bash
-python -m pip install aleph-apc-mcp
+python -m pip install aleph-apc-mcp==0.4.2
 ```
 
 For an MCP client, configure a local stdio server with `uvx aleph-apc-mcp` and set `APC_TRUSTED_PUBLIC_KEY` to the trusted authority's base64url-encoded raw Ed25519 public key. The signing private key must remain in the trusted authority, not in the agent or MCP server process.
