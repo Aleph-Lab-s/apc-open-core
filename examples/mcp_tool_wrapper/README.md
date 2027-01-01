@@ -2,6 +2,25 @@
 
 This example wraps an actual FastMCP tool that sends a ticket-creation request to an HTTP API. APC verifies the signed permit before the HTTP request is made.
 
+## The 10-line wrapper
+
+Assume `create_ticket_in_api` is your existing function that performs the real provider/API operation. The FastMCP wrapper is ten lines:
+
+```python
+@mcp.tool
+def create_ticket(project_key: str, title: str, description: str, permit: dict) -> dict:
+    parameters = {"project_key": project_key, "title": title, "description": description}
+    return guard.execute(
+        action="tickets:create",
+        resource=f"project/{project_key}",
+        parameters=parameters,
+        permit=permit,
+        handler=create_ticket_in_api,
+    )
+```
+
+The complete runnable example, including the HTTPX implementation of `create_ticket_in_api`, is in [`server.py`](server.py).
+
 ## Install
 
 From the repository root:
