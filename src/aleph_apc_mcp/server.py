@@ -141,28 +141,33 @@ class MCPGuardServer:
 
         metadata = params.get("_meta")
         if not isinstance(metadata, Mapping):
-            return self._error(
-                request_id,
-                -32022,
-                "Unsupported protocol version",
-                {
-                    "supported": list(SUPPORTED_PROTOCOL_VERSIONS),
-                    "requested": None,
-                    "reason": "per-request protocol metadata is required",
-                },
-            )
+            return self._error(request_id, -32602, "required _meta object is missing")
 
         requested = metadata.get("io.modelcontextprotocol/protocolVersion")
-        capabilities = metadata.get("io.modelcontextprotocol/clientCapabilities")
-        if requested != PROTOCOL_VERSION or not isinstance(capabilities, Mapping):
+        capabilities = metadata.get("io.modelcontextcontextprotocol/clientCapabilities")
+        if not isinstance(requested, str) or not isinstance(capabilities, Mapping):
+            return self._error(
+                request_id,
+                -32602,
+                "required protocolVersion and clientCapabilities metadata are malformed",
+            )
+
+        client_info = metadata.get("io.modelcontextprotocol/clientInfo")
+        if client_info is not None and (
+            not isinstance(client_info, Mapping)
+            or not isinstance(client_info.get("name"), str)
+            or not client_info.get("name")
+            or not isinstance(client_info.get("version"), str)
+            or not client_info.get("version")
+        ):
+            return self._error(request_id, -32602, "clientInfo metadata is malformed")
+
+        if requested != PROTOCOL_VERSION:
             return self._error(
                 request_id,
                 -32022,
                 "Unsupported protocol version",
-                {
-                    "supported": [PROTOCOL_VERSION],
-                    "requested": requested,
-                },
+                {"supported": [PROTOCOL_VERSION], "requested": requested},
             )
         return None
 
@@ -203,6 +208,22 @@ class MCPGuardServer:
 
         if method == "initialize":
             requested = params.get("protocolVersion")
+            capabilities = params.get("capabilities")
+            client_info = params.get("clientInfo")
+            if (
+                not isinstance(requested, str)
+                or not isinstance(capabilities, Mapping)
+                or not isinstance(client_info, Mapping)
+                or not isinstance(client_info.get("name"), str)
+                or not client_info.get("name")
+                or not isinstance(client_info.get("version"), str)
+                or not client_info.get("version")
+            ):
+                return self._error(
+                    request_id,
+                    -32602,
+                    "initialize requires protocolVersion, capabilities, and valid clientInfo",
+                )
             if requested not in LEGACY_PROTOCOL_VERSIONS:
                 return self._error(
                     request_id,
