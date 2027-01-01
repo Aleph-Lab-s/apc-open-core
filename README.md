@@ -20,6 +20,10 @@ The MCP Registry metadata version and the PyPI package version are intentionally
 - GitHub release: https://github.com/Aleph-Lab-s/apc-open-core/releases/tag/v0.4.2
 - MCP Registry: https://registry.modelcontextprotocol.io/
 
+## Technical guide
+
+Read [Exact-action authorization for MCP tool execution](docs/articles/exact-action-authorization-for-mcp-tools.md) for the threat model, how exact operation binding complements OAuth and human approval, replay-protection requirements, TOCTOU limitations, and adversarial test cases.
+
 ## Quick start
 
 Requires Python 3.11+.
