@@ -7,7 +7,7 @@
     "url": "https://github.com/Aleph-Lab-s/apc-open-core",
     "source": "github"
   },
-  "version": "0.4.2",
+  "version": "0.4.3",
   "packages": [
     {
       "registryType": "pypi",
