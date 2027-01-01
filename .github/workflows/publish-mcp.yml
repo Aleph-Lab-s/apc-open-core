@@ -54,7 +54,8 @@ jobs:
               raise SystemExit(f"Expected exactly one package entry, found {len(packages)}")
           package = packages[0]
           expected_name = project["name"]
-          expected_version = project["version"]
+          package_version = project["version"]
+          registry_version = server.get("version")
           if package.get("registryType") != "pypi":
               raise SystemExit("server.json package registryType must be 'pypi'")
           if package.get("identifier") != expected_name:
@@ -62,33 +63,32 @@ jobs:
                   f"PyPI package mismatch: server.json={package.get('identifier')!r}, "
                   f"pyproject.toml={expected_name!r}"
               )
-          if package.get("version") != expected_version:
+          if package.get("version") != package_version:
               raise SystemExit(
                   f"PyPI version mismatch: server.json={package.get('version')!r}, "
-                  f"pyproject.toml={expected_version!r}"
+                  f"pyproject.toml={package_version!r}"
               )
-          if server.get("version") != expected_version:
-              raise SystemExit(
-                  f"Registry version {server.get('version')!r} does not match "
-                  f"pyproject.toml {expected_version!r}"
-              )
+          if not isinstance(registry_version, str) or not registry_version:
+              raise SystemExit("server.json must define a non-empty registry version")
           if len(server.get("description", "")) > 100:
               raise SystemExit("MCP Registry description exceeds its 100-character limit")
 
           if os.environ.get("GITHUB_EVENT_NAME") == "release":
               tag_version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
-              if tag_version != expected_version:
+              if tag_version != registry_version:
                   raise SystemExit(
                       f"Published release tag {tag_version!r} does not match "
-                      f"package/registry version {expected_version!r}"
+                      f"registry version {registry_version!r}"
                   )
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"package={expected_name}\n")
-              output.write(f"version={expected_version}\n")
+              output.write(f"version={package_version}\n")
+              output.write(f"registry_version={registry_version}\n")
               output.write(f"server_name={name}\n")
           print(
-              f"Metadata aligned: {name} | {expected_name}=={expected_version}"
+              f"Metadata aligned: {name} registry={registry_version} | "
+              f"{expected_name}=={package_version}"
           )
           PY
 
