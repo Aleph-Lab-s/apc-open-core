@@ -1,0 +1,139 @@
+name: Publish MCP Registry metadata
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Validate and publish MCP server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify registry, package, and ownership metadata
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          server = json.loads(Path("server.json").read_text(encoding="utf-8"))
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+          readme = Path("README.md").read_text(encoding="utf-8")
+
+          marker = re.search(r"<!--\s*mcp-name:\s*([^\s]+)\s*-->", readme)
+          if not marker:
+              raise SystemExit("README.md is missing its MCP ownership marker")
+
+          name = server["name"]
+          if marker.group(1) != name:
+              raise SystemExit(
+                  f"MCP name mismatch: server.json={name!r}, README marker={marker.group(1)!r}"
+              )
+          if not name.startswith("io.github.Aleph-Lab-s/"):
+              raise SystemExit(f"Unexpected GitHub namespace: {name!r}")
+
+          packages = server.get("packages", [])
+          if len(packages) != 1:
+              raise SystemExit(f"Expected exactly one package entry, found {len(packages)}")
+          package = packages[0]
+          expected_name = project["name"]
+          expected_version = project["version"]
+          if package.get("registryType") != "pypi":
+              raise SystemExit("server.json package registryType must be 'pypi'")
+          if package.get("identifier") != expected_name:
+              raise SystemExit(
+                  f"PyPI package mismatch: server.json={package.get('identifier')!r}, "
+                  f"pyproject.toml={expected_name!r}"
+              )
+          if package.get("version") != expected_version:
+              raise SystemExit(
+                  f"PyPI version mismatch: server.json={package.get('version')!r}, "
+                  f"pyproject.toml={expected_version!r}"
+              )
+          if server.get("version") != expected_version:
+              raise SystemExit(
+                  f"Registry version {server.get('version')!r} does not match "
+                  f"pyproject.toml {expected_version!r}"
+              )
+          if len(server.get("description", "")) > 100:
+              raise SystemExit("MCP Registry description exceeds its 100-character limit")
+
+          if os.environ.get("GITHUB_EVENT_NAME") == "release":
+              tag_version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+              if tag_version != expected_version:
+                  raise SystemExit(
+                      f"Published release tag {tag_version!r} does not match "
+                      f"package/registry version {expected_version!r}"
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"package={expected_name}\n")
+              output.write(f"version={expected_version}\n")
+              output.write(f"server_name={name}\n")
+          print(
+              f"Metadata aligned: {name} | {expected_name}=={expected_version}"
+          )
+          PY
+
+      - name: Confirm exact package release exists on PyPI
+        env:
+          PACKAGE: ${{ steps.metadata.outputs.package }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            "https://pypi.org/pypi/${PACKAGE}/${VERSION}/json" \
+            --output pypi-release.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("pypi-release.json").read_text(encoding="utf-8"))
+          print(f"Confirmed public PyPI release: {data['info']['name']}=={data['info']['version']}")
+          PY
+
+      - name: Install cosign for publisher verification
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify official MCP publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error \
+            --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          chmod +x ./mcp-publisher
+          ./mcp-publisher --help
+
+      - name: Validate server.json with official publisher
+        run: ./mcp-publisher validate server.json
+
+      - name: Authenticate to Official MCP Registry with GitHub OIDC
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server metadata
+        run: ./mcp-publisher publish server.json
