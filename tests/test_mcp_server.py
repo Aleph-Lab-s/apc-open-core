@@ -169,3 +169,81 @@ def test_legacy_initialize_negotiates_only_supported_legacy_versions() -> None:
 
 def test_runtime_version_is_not_stale():
     assert SERVER_VERSION == __version__
+
+def test_modern_missing_or_malformed_required_metadata_returns_invalid_params() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+
+    cases = [
+        {},
+        {"_meta": {"io.modelcontextprotocol/clientCapabilities": {}}},
+        {"_meta": {"io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION}},
+        {
+            "_meta": {
+                "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
+                "io.modelcontextprotocol/clientCapabilities": None,
+            }
+        },
+    ]
+    for index, params in enumerate(cases, start=10):
+        response = server.handle_message(
+            {"jsonrpc": "2.0", "id": index, "method": "tools/list", "params": params}
+        )
+        assert response is not None
+        assert response["error"]["code"] == -32602
+
+
+def test_modern_unknown_well_formed_protocol_returns_unsupported_version() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    response = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "tools/list",
+            "params": modern_meta("2099-01-01"),
+        }
+    )
+    assert response is not None
+    assert response["error"]["code"] == -32022
+    assert response["error"]["data"] == {
+        "supported": [PROTOCOL_VERSION],
+        "requested": "2099-01-01",
+    }
+
+
+def test_malformed_optional_modern_client_info_returns_invalid_params() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    params = modern_meta()
+    params["_meta"]["io.modelcontextprotocol/clientInfo"] = {"name": "client"}
+    response = server.handle_message(
+        {"jsonrpc": "2.0", "id": 21, "method": "tools/list", "params": params}
+    )
+    assert response is not None
+    assert response["error"]["code"] == -32602
+
+
+def test_legacy_initialize_requires_capabilities_and_valid_client_info() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    cases = [
+        {"protocolVersion": LEGACY_PROTOCOL_VERSIONS[0]},
+        {
+            "protocolVersion": LEGACY_PROTOCOL_VERSIONS[0],
+            "capabilities": {},
+            "clientInfo": {"name": "test-client"},
+        },
+        {
+            "protocolVersion": LEGACY_PROTOCOL_VERSIONS[0],
+            "capabilities": [],
+            "clientInfo": {"name": "test-client", "version": "1.0"},
+        },
+    ]
+    for index, params in enumerate(cases, start=30):
+        response = server.handle_message(
+            {"jsonrpc": "2.0", "id": index, "method": "initialize", "params": params}
+        )
+        assert response is not None
+        assert response["error"]["code"] == -32602
+\n
