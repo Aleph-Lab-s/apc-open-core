@@ -1,4 +1,4 @@
-""""Minimal MCP stdio server exposing a guarded local AWS IAM demonstration tool."""
+"""Minimal MCP stdio server exposing a guarded local AWS IAM demonstration tool."""
 
 from __future__ import annotations
 
