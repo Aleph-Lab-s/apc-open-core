@@ -170,6 +170,7 @@ def test_legacy_initialize_negotiates_only_supported_legacy_versions() -> None:
 def test_runtime_version_is_not_stale():
     assert SERVER_VERSION == __version__
 
+
 def test_modern_missing_or_malformed_required_metadata_returns_invalid_params() -> None:
     _, public_key = generate_keypair()
     server = MCPGuardServer(public_key_bytes(public_key))
@@ -246,4 +247,4 @@ def test_legacy_initialize_requires_capabilities_and_valid_client_info() -> None
         )
         assert response is not None
         assert response["error"]["code"] == -32602
-\n
+
