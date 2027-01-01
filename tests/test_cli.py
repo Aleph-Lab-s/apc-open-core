@@ -39,6 +39,7 @@ def test_issue_cli_produces_verifiable_permit(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["apc", "init"])
     with pytest.raises(SystemExit):
         main()
+    capsys.readouterr()  # Discard the key-setup messages before capturing the permit JSON.
 
     parameters = {"role_name": "staging-role", "policy_arn": "readonly"}
     (tmp_path / "parameters.json").write_text(json.dumps(parameters))
