@@ -144,7 +144,7 @@ class MCPGuardServer:
             return self._error(request_id, -32602, "required _meta object is missing")
 
         requested = metadata.get("io.modelcontextprotocol/protocolVersion")
-        capabilities = metadata.get("io.modelcontextcontextprotocol/clientCapabilities")
+        capabilities = metadata.get("io.modelcontextprotocol/clientCapabilities")
         if not isinstance(requested, str) or not isinstance(capabilities, Mapping):
             return self._error(
                 request_id,
