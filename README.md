@@ -6,6 +6,20 @@ Aleph APC is a local-first authorization guard for AI-agent and MCP tool calls. 
 
 This repository contains the local Python Developer Kit, not the complete APC Enterprise control plane. Nonce protection is process-local and in-memory. The AWS IAM MCP tool is a simulation and makes no AWS API calls.
 
+## Current published versions
+
+| Distribution | Identifier | Version |
+|---|---|---:|
+| Python package (PyPI) | `aleph-apc-mcp` | `0.4.2` |
+| MCP Registry server metadata | `io.github.Aleph-Lab-s/apc-mcp-guard` | `0.4.3` |
+| GitHub source release | `v0.4.2` | `0.4.2` |
+
+The MCP Registry metadata version and the PyPI package version are intentionally independent. The Registry entry at `0.4.3` installs the PyPI package `aleph-apc-mcp==0.4.2`. Do not change the package install pin to `0.4.3` unless that package version is separately released on PyPI.
+
+- PyPI: https://pypi.org/project/aleph-apc-mcp/0.4.2/
+- GitHub release: https://github.com/Aleph-Lab-s/apc-open-core/releases/tag/v0.4.2
+- MCP Registry: https://registry.modelcontextprotocol.io/
+
 ## Quick start
 
 Requires Python 3.11+.
@@ -138,6 +152,10 @@ bandit -r src
 - A valid signature does not replace identity verification, user consent, least-privilege policy, or provider-side authorization.
 - Local CLI key files are not a production key-management system. Production signing should use managed key custody and access controls.
 - RFC 8785 behavior is tested against representative vectors; this package does not claim formal conformance certification.
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md) for package and Registry metadata release history.
 
 ## License
 
