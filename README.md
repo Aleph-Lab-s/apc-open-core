@@ -18,17 +18,69 @@ This kit runs on one developer machine. It uses an in-memory, process-local sing
 
 ## Quick start
 
-Python 3.11+. After publishing, add this six-line configuration to your MCP client's `mcp.json`:
+Python 3.11+. Install the package:
+
+```bash
+python -m pip install aleph-apc-mcp==0.4.0
+```
+
+### Configure the trusted public key
+
+The MCP configuration below is a template, not a copy-and-run configuration. **`<base64url-public-key>` is a placeholder, not a real key.** Replace it with the Base64URL-encoded raw 32-byte Ed25519 public key belonging to the authority that signs your APC permits.
+
+For a local development key pair, run this in a Python environment where `cryptography` is installed:
+
+```bash
+python - <<'PY'
+import base64
+import os
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+
+encode = lambda value: base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+private_key = Ed25519PrivateKey.generate()
+private_bytes = private_key.private_bytes(
+    encoding=serialization.Encoding.Raw,
+    format=serialization.PrivateFormat.Raw,
+    encryption_algorithm=serialization.NoEncryption(),
+)
+public_bytes = private_key.public_key().public_bytes(
+    encoding=serialization.Encoding.Raw,
+    format=serialization.PublicFormat.Raw,
+)
+
+private_path = Path("apc-ed25519-private.key")
+fd = os.open(private_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, "w", encoding="ascii") as private_file:
+    private_file.write(encode(private_bytes) + "\n")
+
+print("Private key saved to:", private_path)
+print("Keep this file secret; do not commit or share it.")
+print("APC_TRUSTED_PUBLIC_KEY=" + encode(public_bytes))
+PY
+```
+
+Copy the printed `APC_TRUSTED_PUBLIC_KEY` value into your MCP client's configuration:
 
 ```json
 {
   "mcpServers": {
-    "aleph-apc": {"command": "uvx", "args": ["aleph-apc-mcp"], "env": {"APC_TRUSTED_PUBLIC_KEY": "<base64url-public-key>"}}
+    "aleph-apc": {
+      "command": "uvx",
+      "args": ["aleph-apc-mcp"],
+      "env": {
+        "APC_TRUSTED_PUBLIC_KEY": "PASTE_YOUR_GENERATED_PUBLIC_KEY_HERE"
+      }
+    }
   }
 }
 ```
 
-The public key is the raw Ed25519 public key of the trusted permit issuer, encoded as base64url. Keep its private key outside the agent and MCP server process. The server refuses to start without a trust anchor.
+The generated private key is the signing secret; the public key is the verification trust anchor. The permit issuer must sign permits with the matching private key. **Generating this key pair only provisions the keys; it does not create a permit or configure a permit-issuing service.** Never put the private key in the agent/MCP server configuration, source control, or logs. The example above is for local development only; use your organization's approved key custody (such as KMS/HSM-backed signing) for production.
+
+The server refuses to start if `APC_TRUSTED_PUBLIC_KEY` is missing or cannot be used as a trust anchor.
 
 From source:
 
