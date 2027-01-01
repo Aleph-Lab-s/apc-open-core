@@ -135,5 +135,5 @@ jobs:
       - name: Authenticate to Official MCP Registry with GitHub OIDC
         run: ./mcp-publisher login github-oidc
 
-      - name: Publish server metadata
-        run: ./mcp-publisher publish server.json
+      - name: Publish server metadata (skip an identical existing version)
+        run: ./mcp-publisher publish --skip-existing server.json
