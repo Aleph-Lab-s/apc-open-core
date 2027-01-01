@@ -11,7 +11,7 @@ This repository contains the local Python Developer Kit, not the complete APC En
 Requires Python 3.11+.
 
 ```bash
-python -m pip install aleph-apc-mcp==0.4.1
+python -m pip install aleph-apc-mcp==0.4.2
 apc init
 ```
 
