@@ -17,7 +17,7 @@ from .middleware import ActionGuard
 
 PROTOCOL_VERSION = "2026-07-28"
 LEGACY_PROTOCOL_VERSIONS = ("2025-11-25",)
-SUPPORTED_PROTOCOL_VERSIONS = (PROTOCOL_VERSION, *LEGACY_PROTOCOL_VERSIONS)
+SUPPORTED_PROTOCOL_VERSIONS = (PROTOCOL_VERSION,)
 SERVER_NAME = "aleph-apc-mcp-guard"
 try:
     SERVER_VERSION = version("aleph-apc-mcp")
@@ -266,7 +266,7 @@ class MCPGuardServer:
                     "instructions": INSTRUCTIONS,
                 },
             )
-        if method == "ping" and self._legacy_protocol_version is not None:
+        if method == "ping":
             return self._result(request_id, {})
         if method == "tools/list":
             return self._result(
