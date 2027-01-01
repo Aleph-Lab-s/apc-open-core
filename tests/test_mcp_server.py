@@ -159,7 +159,7 @@ def test_legacy_initialize_negotiates_only_supported_legacy_versions() -> None:
             "jsonrpc": "2.0",
             "id": 5,
             "method": "initialize",
-            "params": {"protocolVersion": PROTOCOL_VERSION},
+            "params": {\n                "protocolVersion": PROTOCOL_VERSION,\n                "capabilities": {},\n                "clientInfo": {"name": "test-client", "version": "1.0"},\n            },
         }
     )
     assert response is not None
