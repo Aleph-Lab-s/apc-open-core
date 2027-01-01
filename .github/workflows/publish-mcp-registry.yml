@@ -30,5 +30,5 @@ jobs:
       - name: Authenticate using GitHub Actions OIDC
         run: mcp-publisher login github-oidc
 
-      - name: Publish MCP server metadata
-        run: mcp-publisher publish server.json
+      - name: Publish MCP server metadata (accept an identical existing version)
+        run: mcp-publisher publish --skip-existing server.json
