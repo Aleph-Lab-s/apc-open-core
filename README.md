@@ -89,7 +89,7 @@ Example MCP client configuration:
 }
 ```
 
-The included MCP server demonstrates a guarded local IAM simulation. It is not a live AWS integration.
+The included MCP server demonstrates a guarded local IAM simulation. It is not a live AWS integration. It supports the stateless MCP `2026-07-28` protocol with per-request version metadata and the legacy `2025-11-25` initialize handshake for older clients.
 
 ## Wrap an existing FastMCP tool
 
