@@ -16,7 +16,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      MCP_PUBLISHER_VERSION: v1.8.1
+      MCP_PUBLISHER_VERSION: v1.8.27
     steps:
       - name: Check out source
         uses: actions/checkout@v7
