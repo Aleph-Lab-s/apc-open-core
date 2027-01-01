@@ -1,14 +1,47 @@
 from __future__ import annotations
 
-import base64
+from aleph_apc_mcp import __version__, generate_keypair, issue_permit, public_key_bytes
+from aleph_apc_mcp.server import (
+    LEGACY_PROTOCOL_VERSIONS,
+    PROTOCOL_VERSION,
+    SERVER_VERSION,
+    SUPPORTED_PROTOCOL_VERSIONS,
+    TOOL_NAME,
+    MCPGuardServer,
+)
 
-from aleph_apc_mcp import generate_keypair, issue_permit, public_key_bytes
-from aleph_apc_mcp.server import PROTOCOL_VERSION, TOOL_NAME, MCPGuardServer
+
+def modern_meta(version: str = PROTOCOL_VERSION) -> dict:
+    return {
+        "_meta": {
+            "io.modelcontextprotocol/protocolVersion": version,
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "test-client", "version": "1.0"},
+        }
+    }
+
+
+def start_legacy_session(server: MCPGuardServer) -> None:
+    response = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": "init",
+            "method": "initialize",
+            "params": {
+                "protocolVersion": LEGACY_PROTOCOL_VERSIONS[0],
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "1.0"},
+            },
+        }
+    )
+    assert response is not None
+    assert response["result"]["protocolVersion"] == LEGACY_PROTOCOL_VERSIONS[0]
 
 
 def test_mcp_tools_call_allows_valid_binding_and_denies_mutated_binding() -> None:
     private_key, public_key = generate_keypair()
     server = MCPGuardServer(public_key_bytes(public_key))
+    start_legacy_session(server)
     parameters = {
         "role_name": "staging-role",
         "policy_arn": "arn:aws:iam::aws:policy/ReadOnlyAccess",
@@ -49,17 +82,90 @@ def test_mcp_tools_call_allows_valid_binding_and_denies_mutated_binding() -> Non
     assert len(server.applied_actions) == 1
 
 
-def test_server_discovery_advertises_supported_protocol() -> None:
+def test_modern_discovery_and_tool_listing_advertise_supported_protocol() -> None:
     _, public_key = generate_keypair()
-    key = base64.urlsafe_b64encode(public_key_bytes(public_key)).decode().rstrip("=")
-    server = MCPGuardServer(key)
+    server = MCPGuardServer(public_key_bytes(public_key))
     response = server.handle_message(
-        {"jsonrpc": "2.0", "id": 1, "method": "server/discover"}
+        {"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": modern_meta()}
     )
     assert response is not None
-    assert response["result"]["supportedVersions"] == [PROTOCOL_VERSION]
+    assert response["result"]["supportedVersions"] == list(SUPPORTED_PROTOCOL_VERSIONS)
+    assert response["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == (
+        SERVER_VERSION
+    )
+
     tools = server.handle_message(
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": modern_meta()}
     )
     assert tools is not None
-    assert tools["result"]["tools"][0]["name"] == TOOL_NAME
+    tool = tools["result"]["tools"][0]
+    assert tool["name"] == TOOL_NAME
+    assert tool["inputSchema"]["properties"]["role_name"]["description"]
+    assert tool["outputSchema"]["oneOf"]
+    assert tool["annotations"]["openWorldHint"] is False
+
+
+def test_modern_tool_call_requires_and_accepts_per_request_protocol_metadata() -> None:
+    private_key, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    parameters = {
+        "role_name": "staging-role",
+        "policy_arn": "arn:aws:iam::aws:policy/ReadOnlyAccess",
+    }
+    permit = issue_permit(
+        private_key,
+        action="iam:AttachRolePolicy",
+        resource="role/staging-role",
+        parameters=parameters,
+        ttl_seconds=60,
+    )
+    response = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                **modern_meta(),
+                "name": TOOL_NAME,
+                "arguments": {**parameters, "permit": permit},
+            },
+        }
+    )
+    assert response is not None
+    assert response["result"]["structuredContent"]["status"] == "ALLOW"
+
+
+def test_unsupported_modern_protocol_is_rejected_with_supported_versions() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    response = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/list",
+            "params": modern_meta("2026-01-01"),
+        }
+    )
+    assert response is not None
+    assert response["error"]["code"] == -32022
+    assert response["error"]["data"]["supported"] == [PROTOCOL_VERSION]
+
+
+def test_legacy_initialize_negotiates_only_supported_legacy_versions() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    response = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "initialize",
+            "params": {"protocolVersion": PROTOCOL_VERSION},
+        }
+    )
+    assert response is not None
+    assert response["error"]["code"] == -32022
+    assert response["error"]["data"]["supported"] == list(LEGACY_PROTOCOL_VERSIONS)
+
+
+def test_runtime_version_is_not_stale():
+    assert SERVER_VERSION == __version__
