@@ -114,7 +114,9 @@ def build_parser() -> argparse.ArgumentParser:
     issue_parser.add_argument("--action", required=True)
     issue_parser.add_argument("--resource", required=True)
     issue_parser.add_argument("--parameters", required=True, help="path to a JSON object")
-    issue_parser.add_argument("--ttl", type=int, default=60, help="permit lifetime in seconds (1-300)")
+    issue_parser.add_argument(
+        "--ttl", type=int, default=60, help="permit lifetime in seconds (1-300)"
+    )
     issue_parser.set_defaults(handler=_issue)
     return parser
 
