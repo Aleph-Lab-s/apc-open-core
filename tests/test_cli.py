@@ -5,8 +5,8 @@ import json
 import os
 import sys
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from aleph_apc_mcp.binding import verify_permit
 from aleph_apc_mcp.cli import main
