@@ -1,0 +1,86 @@
+name: GitHub Action smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - action.yml
+      - src/aleph_apc_mcp/**
+      - tests/test_action.py
+      - .github/workflows/action-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate ephemeral signed permit fixture
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          from aleph_apc_mcp import generate_keypair, issue_permit, public_key_bytes
+
+          private_key, public_key = generate_keypair()
+          parameters = {
+              "role_name": "staging-role",
+              "policy_arn": "arn:aws:iam::aws:policy/ReadOnlyAccess",
+          }
+          permit = issue_permit(
+              private_key,
+              action="iam:AttachRolePolicy",
+              resource="role/staging-role",
+              parameters=parameters,
+          )
+          values = {
+              "APC_TEST_PUBLIC_KEY": base64.urlsafe_b64encode(
+                  public_key_bytes(public_key)
+              ).decode().rstrip("="),
+              "APC_TEST_PARAMETERS": json.dumps(parameters, separators=(",", ":")),
+              "APC_TEST_PERMIT": json.dumps(permit, separators=(",", ":")),
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              for key, value in values.items():
+                  env_file.write(f"{key}={value}\n")
+          PY
+        env:
+          PYTHONPATH: src
+
+      - name: Verify matching action, resource, and parameters
+        uses: ./
+        with:
+          trusted-public-key: ${{ env.APC_TEST_PUBLIC_KEY }}
+          action: iam:AttachRolePolicy
+          resource: role/staging-role
+          parameters-json: ${{ env.APC_TEST_PARAMETERS }}
+          permit-json: ${{ env.APC_TEST_PERMIT }}
+
+      - name: Reject a changed resource
+        id: changed-resource
+        continue-on-error: true
+        uses: ./
+        with:
+          trusted-public-key: ${{ env.APC_TEST_PUBLIC_KEY }}
+          action: iam:AttachRolePolicy
+          resource: role/production-admin
+          parameters-json: ${{ env.APC_TEST_PARAMETERS }}
+          permit-json: ${{ env.APC_TEST_PERMIT }}
+
+      - name: Assert changed resource was denied
+        if: always()
+        env:
+          DENIAL_OUTCOME: ${{ steps.changed-resource.outcome }}
+        run: |
+          test "$DENIAL_OUTCOME" = "failure"
