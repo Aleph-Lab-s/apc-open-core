@@ -277,7 +277,7 @@ class MCPGuardServer:
         if method == "tools/list":
             return self._result(
                 request_id,
-                {"tools": [TOOL_SPEC], "ttlMs": 0, "cacheScope": "private"},
+                {"resultType": "complete", "tools": [TOOL_SPEC], "ttlMs": 0, "cacheScope": "private"},
                 include_server_info_meta=include_server_info_meta,
             )
         if method == "tools/call":
