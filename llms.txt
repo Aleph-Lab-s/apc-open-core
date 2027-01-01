@@ -2,6 +2,12 @@
 
 Aleph APC (`aleph-apc-mcp`) is a local Python SDK and MCP stdio guard. It checks that a signed Ed25519 permit matches the exact action, target resource, and material parameters at the tool boundary. A mismatch is denied before the effect handler runs. The AWS IAM example is a local simulation and makes no AWS API calls.
 
+## Published artifacts
+
+- PyPI package: `aleph-apc-mcp==0.4.2`
+- MCP Registry server: `io.github.Aleph-Lab-s/apc-mcp-guard@0.4.3`
+- The Registry metadata version (0.4.3) is distinct from the PyPI package version (0.4.2).
+
 ## Technical surface
 
 - RFC 8785 JSON Canonicalization Scheme serialization.
@@ -24,6 +30,8 @@ These mappings identify relevant threat areas; they do not assert OWASP endorsem
 ## Links
 
 - Source: https://github.com/Aleph-Lab-s/apc-open-core
+- PyPI: https://pypi.org/project/aleph-apc-mcp/0.4.2/
+- GitHub release: https://github.com/Aleph-Lab-s/apc-open-core/releases/tag/v0.4.2
+- Official MCP Registry: https://registry.modelcontextprotocol.io/
 - OWASP Agentic Applications: https://genai.owasp.org/top-10-for-agentic-applications-2026/
 - OWASP MCP Top 10: https://owasp.org/www-project-mcp-top-10/
-- Official MCP Registry: https://modelcontextprotocol.io/registry
