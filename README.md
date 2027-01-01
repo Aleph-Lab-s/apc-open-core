@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.Aleph-Lab-s/apc-mcp-guard -->
+
 # Aleph APC Developer Kit
 
 Aleph APC is a local-first authorization guard for AI-agent and MCP tool calls. It verifies an Ed25519-signed permit against the exact action, resource, and parameters at the execution boundary, rejecting mismatches before the protected handler runs.
@@ -69,6 +71,18 @@ Example MCP client configuration:
 ```
 
 The included MCP server demonstrates a guarded local IAM simulation. It is not a live AWS integration.
+
+## Wrap an existing FastMCP tool
+
+The [drop-in wrapper example](examples/mcp_tool_wrapper/) shows a real FastMCP tool function calling an HTTP ticket API only after APC verifies the signed permit. It is an integration pattern, not a hosted issuer: your trusted backend must issue the permit before the tool call, and the MCP server receives only the verifier's public key.
+
+Install the example's optional dependencies and follow its configuration instructions:
+
+```bash
+python -m pip install -e ".[dev]" fastmcp httpx
+```
+
+The tool's permit must bind the same action, resource, and parameter object that the wrapper passes to the effect handler. Do not mint permits inside the agent-facing tool process.
 
 ## Python API
 
