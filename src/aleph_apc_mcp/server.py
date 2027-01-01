@@ -127,8 +127,11 @@ class MCPGuardServer:
         return {"jsonrpc": "2.0", "id": request_id, "error": error}
 
     @staticmethod
-    def _result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
-        result.setdefault("_meta", SERVER_INFO_META)
+    def _result(
+        request_id: Any, result: dict[str, Any], *, include_server_info_meta: bool = True
+    ) -> dict[str, Any]:
+        if include_server_info_meta:
+            result.setdefault("_meta", SERVER_INFO_META)
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
     def _protocol_error(
@@ -252,6 +255,9 @@ class MCPGuardServer:
         protocol_error = self._protocol_error(request_id, method, params)
         if protocol_error is not None:
             return protocol_error
+        include_server_info_meta = not (
+            self._legacy_protocol_version is not None and "_meta" not in params
+        )
 
         if method == "server/discover":
             return self._result(
@@ -267,11 +273,12 @@ class MCPGuardServer:
                 },
             )
         if method == "ping":
-            return self._result(request_id, {})
+            return self._result(request_id, {}, include_server_info_meta=include_server_info_meta)
         if method == "tools/list":
             return self._result(
                 request_id,
                 {"tools": [TOOL_SPEC], "ttlMs": 0, "cacheScope": "private"},
+                include_server_info_meta=include_server_info_meta,
             )
         if method == "tools/call":
             if params.get("name") != TOOL_NAME:
@@ -289,6 +296,7 @@ class MCPGuardServer:
                         "isError": False,
                         "structuredContent": result,
                     },
+                    include_server_info_meta=include_server_info_meta,
                 )
             except Denied as exc:
                 denied = {"status": "DENY", "reason": str(exc)}
@@ -301,6 +309,7 @@ class MCPGuardServer:
                         "isError": True,
                         "structuredContent": denied,
                     },
+                    include_server_info_meta=include_server_info_meta,
                 )
             except Exception:
                 return self._error(request_id, -32603, "protected handler execution failed")
