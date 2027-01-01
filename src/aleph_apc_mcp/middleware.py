@@ -8,10 +8,22 @@ from typing import Any, TypeVar
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from .binding import verify_permit
+from .canonical import CanonicalizationError, canonicalize, strict_json_loads
 from .errors import Denied, InvalidPermit, ReplayDetected
 from .nonce import InMemoryNonceGuard
 
 T = TypeVar("T")
+
+
+def _json_snapshot(value: Mapping[str, Any], *, label: str) -> dict[str, Any]:
+    """Create an independent JSON snapshot, rejecting values outside the permit model."""
+    try:
+        snapshot = strict_json_loads(canonicalize(dict(value)))
+    except (CanonicalizationError, TypeError, ValueError) as exc:
+        raise Denied(f"{label} must be a valid JSON object") from exc
+    if not isinstance(snapshot, dict):
+        raise Denied(f"{label} must be a valid JSON object")
+    return snapshot
 
 
 class ActionGuard:
@@ -36,14 +48,24 @@ class ActionGuard:
         handler: Callable[[Mapping[str, Any]], T],
         now: int | None = None,
     ) -> T:
-        """Run handler only when signature and exact action binding validate."""
+        """Verify and execute using the exact detached JSON snapshot that was authorized.
+
+        The caller's mappings are never passed to the effect handler. This prevents
+        caller-side mutation after verification from changing the values executed.
+        """
+        if not isinstance(parameters, Mapping) or not isinstance(permit, Mapping):
+            raise Denied("authorization parameters and permit must be objects")
+
+        parameters_snapshot = _json_snapshot(parameters, label="parameters")
+        permit_snapshot = _json_snapshot(permit, label="permit")
+
         try:
             payload = verify_permit(
                 self.public_key,
-                permit,
+                permit_snapshot,
                 expected_action=action,
                 expected_resource=resource,
-                expected_parameters=parameters,
+                expected_parameters=parameters_snapshot,
                 now=now,
             )
             self.nonce_guard.consume(payload["nonce"], payload["expires_at"], now=now)
@@ -51,4 +73,4 @@ class ActionGuard:
             raise Denied(str(exc)) from exc
         except Exception as exc:
             raise Denied("authorization verification failed") from exc
-        return handler(parameters)
+        return handler(parameters_snapshot)
