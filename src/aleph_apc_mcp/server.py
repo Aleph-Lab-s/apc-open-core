@@ -76,6 +76,7 @@ TOOL_SPEC = {
         "additionalProperties": False,
     },
     "outputSchema": {
+        "type": "object",
         "oneOf": [
             {
                 "type": "object",
