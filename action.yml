@@ -25,7 +25,7 @@ runs:
   steps:
     - name: Install APC verifier
       shell: bash
-      run: python -m pip install --disable-pip-version-check aleph-apc-mcp==0.4.1
+      run: python -m pip install --disable-pip-version-check aleph-apc-mcp==0.4.2
     - name: Verify signed action binding
       shell: bash
       env:
