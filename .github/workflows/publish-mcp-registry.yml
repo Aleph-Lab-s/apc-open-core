@@ -1,0 +1,34 @@
+name: Publish MCP server to Official Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install mcp-publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz"
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/${archive}" -o /tmp/mcp-publisher.tar.gz
+          tar -xzf /tmp/mcp-publisher.tar.gz -C /tmp mcp-publisher
+          sudo install /tmp/mcp-publisher /usr/local/bin/mcp-publisher
+          mcp-publisher --help
+
+      - name: Validate registry metadata
+        run: mcp-publisher validate server.json
+
+      - name: Authenticate using GitHub Actions OIDC
+        run: mcp-publisher login github-oidc
+
+      - name: Publish MCP server metadata
+        run: mcp-publisher publish server.json
