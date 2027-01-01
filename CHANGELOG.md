@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Security and execution integrity
+- Detach caller parameters and permit envelopes into canonical JSON snapshots before verification; pass only the verified snapshot to the protected handler.
+- Add adversarial tests for caller-side mutation after verification and handler mutation isolation.
+- Separate authorization denials from protected-handler execution failures.
+
+### MCP interoperability
+- Validate modern `2026-07-28` per-request protocol metadata and negotiate the supported legacy `2025-11-25` initialize flow.
+- Report the installed package version in MCP server metadata.
+- Expand tool input descriptions, output schema, and behavior annotations.
+
 All notable changes to the Aleph APC Developer Kit and its MCP Registry metadata are documented here.
 
 ## 0.4.2 — 2027-01-01
