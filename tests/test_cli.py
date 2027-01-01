@@ -5,11 +5,11 @@ import json
 import os
 import sys
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import pytest
 
 from aleph_apc_mcp.binding import verify_permit
 from aleph_apc_mcp.cli import main
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 def test_init_creates_non_overwriting_keypair(tmp_path, monkeypatch, capsys):
