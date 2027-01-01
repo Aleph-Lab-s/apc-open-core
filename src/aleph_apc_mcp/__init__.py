@@ -26,4 +26,4 @@ __all__ = [
     "load_public_key", "public_key_bytes", "sign_payload", "strict_json_loads",
     "verify_permit",
 ]
-__version__ = "0.4.1"
+__version__ = "0.4.2"
