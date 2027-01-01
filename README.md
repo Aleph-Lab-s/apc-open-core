@@ -1,3 +1,13 @@
+# Aleph APC Developer Kit (`aleph-apc-mcp`)
+
+**Aleph APC (Action Permission Control)** is an open-source, local-first authorization guard for AI agents and Model Context Protocol (MCP) tools. It verifies a cryptographically signed permit against the exact tool action, resource, and parameters at the execution boundary, and rejects mismatches before the protected handler runs.
+
+The APC Developer Kit is for developers building safer AI agents, MCP servers, and tool integrations. It provides a Python SDK, an MCP stdio guard, Ed25519-signed permits, and exact-action/resource/parameter binding. It is designed to help mitigate tool misuse, prompt-injection-driven parameter changes, and unauthorized scope expansion.
+
+**Important scope:** this repository contains the local Developer Kit, not the complete APC Enterprise control plane. Its nonce protection is process-local and in-memory; the AWS IAM example is simulation-only and does not call AWS APIs. See the security limitations below before using it in a production environment.
+
+**Useful search terms:** AI agent security, MCP security, Model Context Protocol authorization, tool-call authorization, signed authorization permits, Ed25519, prompt injection defense, least-privilege agent tools, Python MCP server.
+
 <!-- mcp-name: io.github.Aleph-Lab-s/apc-mcp-guard -->
 
 # Aleph APC Developer Kit (`aleph-apc-mcp`)
