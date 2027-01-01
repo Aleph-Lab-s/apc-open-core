@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aleph-apc-mcp"
-version = "0.4.0"
+version = "0.4.1"
 description = "Local exact-action authorization guard for MCP tools and AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,6 +20,7 @@ dev = ["pytest>=8", "ruff>=0.8", "bandit>=1.7", "build>=1.2", "twine>=5"]
 
 [project.scripts]
 aleph-apc-mcp = "aleph_apc_mcp.server:main"
+apc = "aleph_apc_mcp.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Aleph-Lab-s/apc-open-core"
