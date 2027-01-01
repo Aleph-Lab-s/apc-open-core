@@ -16,9 +16,10 @@ This repository contains the local Python Developer Kit, not the complete APC En
 
 The MCP Registry metadata version and the PyPI package version are intentionally independent. The Registry entry at `0.4.3` installs the PyPI package `aleph-apc-mcp==0.4.2`. Do not change the package install pin to `0.4.3` unless that package version is separately released on PyPI.
 
-- PyPI: https://pypi.org/project/aleph-apc-mcp/0.4.2/
+- PyPI package: https://pypi.org/project/aleph-apc-mcp/0.4.2/
 - GitHub release: https://github.com/Aleph-Lab-s/apc-open-core/releases/tag/v0.4.2
-- MCP Registry: https://registry.modelcontextprotocol.io/
+- **Direct MCP Registry server record (latest metadata v0.4.3):** https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Aleph-Lab-s%2Fapc-mcp-guard/versions/0.4.3
+- MCP Registry search results for this server: https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.Aleph-Lab-s%2Fapc-mcp-guard
 
 ## Technical guide
 
