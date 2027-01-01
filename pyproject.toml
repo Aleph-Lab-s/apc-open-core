@@ -16,7 +16,7 @@ classifiers = ["Development Status :: 3 - Alpha", "Environment :: Console", "Int
 dependencies = ["cryptography>=41"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.8", "bandit>=1.7", "build>=1.2", "twine>=5"]
+dev = ["pytest>=8", "ruff>=0.8", "bandit>=1.7", "build>=1.2", "twine>=5", "mcp==2.4.1"]
 
 [project.scripts]
 aleph-apc-mcp = "aleph_apc_mcp.server:main"
