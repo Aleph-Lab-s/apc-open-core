@@ -248,3 +248,28 @@ def test_legacy_initialize_requires_capabilities_and_valid_client_info() -> None
         assert response is not None
         assert response["error"]["code"] == -32602
 
+def test_modern_ping_is_supported_without_legacy_initialize() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    response = server.handle_message(
+        {"jsonrpc": "2.0", "id": 40, "method": "ping", "params": modern_meta()}
+    )
+    assert response is not None
+    assert response["result"] == {
+        "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+                "name": "aleph-apc-mcp-guard",
+                "version": SERVER_VERSION,
+            }
+        }
+    }
+
+
+def test_discovery_advertises_only_modern_per_request_versions() -> None:
+    _, public_key = generate_keypair()
+    server = MCPGuardServer(public_key_bytes(public_key))
+    response = server.handle_message(
+        {"jsonrpc": "2.0", "id": 41, "method": "server/discover", "params": modern_meta()}
+    )
+    assert response is not None
+    assert response["result"]["supportedVersions"] == [PROTOCOL_VERSION]
